@@ -1,0 +1,35 @@
+[versions]
+# Kotlin and Coroutines are kept in step with ks-utility/kotlin/gradle/libs.versions.toml and archive-engine.
+kotlin = "2.4.21"
+composeMultiplatform = "1.12.2"
+composeMaterial3 = "1.9.0"
+coroutines = "1.11.0"
+jna = "5.19.1"
+
+[libraries]
+# Compose Multiplatform (commonMain).
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
+compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# Desktop native OS integrations (Windows DWM/COM dialogs, macOS utilities) under Apache-2.0.
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+
+# First-party: the ks-utility submodule, included with includeBuild in settings.gradle.kts (no version).
+ks-utility = { module = "com.ks:utility" }
+ks-utility-app-update = { module = "com.ks:utility-app-update" }
+ks-utility-lang = { module = "com.ks:utility-lang" }
+ks-utility-theme = { module = "com.ks:utility-theme" }
+ks-archive-engine = { module = "com.ks:archive-engine" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }

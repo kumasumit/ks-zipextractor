@@ -1,0 +1,68 @@
+name: Release
+
+# The release workflow is shared by every KS-Suite Kotlin app and lives in ks-utility
+# (specs/release-workflow.md there). This file wires KS ZipExtractor's macOS and Windows targets.
+#
+#   Tag push vMAJOR.MINOR.PATCH   Builds signed macOS .dmg and Windows .msi, checks size budgets
+#                                 and built versions, and publishes the GitHub Release.
+#   Manual run (rehearsal / DEV)  Builds and checks everything for the version given; never publishes.
+
+on:
+  push:
+    tags: ["v*.*.*", "*-v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to rehearse, X.Y.Z. Builds everything, releases nothing."
+        required: true
+        type: string
+      platform:
+        description: "Platform to rehearse: all, mac or windows."
+        required: false
+        default: "all"
+        type: string
+      production-commit:
+        description: "Production rehearsal: full commit SHA on dev or main (empty: DEV build)."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.production-commit && 'rehearsal' || 'dev' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && !inputs.production-commit }}
+
+jobs:
+  release:
+    # Temporary @dev while archive-engine Phase 1+2 is not yet tagged onto ks-utility main;
+    # switch to @main before any production tag release (ks-suite-check rejects @dev on tag release).
+    uses: kumasumit/ks-utility/.github/workflows/kotlin-app-release.yml@dev
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      version: ${{ inputs.version }}
+      platform: ${{ inputs.platform || 'all' }}
+      production-commit: ${{ inputs.production-commit }}
+      app-name: ks-zipextractor
+      display-name: KS ZipExtractor
+      mac-module: ":desktop:mac"
+      windows-module: ":desktop:windows"
+      beta-platforms: "windows"
+      known-limits: |
+        mac: Needs a Mac with Apple Silicon.
+      test-tasks: ":shared:desktopTest :shared:check"
+      desktop-test-tasks: ":shared:desktopTest :shared:check"
+      ci-workflow: "ci.yml"
+      ci-tested: "mac windows"
+      size-budgets: "specs/budgets.json"
+      native-cache-env: "ARCHIVE_ENGINE_NATIVE_CACHE"
+      native-cache-paths: |
+        ks-utility/kotlin/archive-engine/build/native-cache
+      native-cache-files: |
+        ks-utility/kotlin/archive-engine/native/**
+        ks-utility/kotlin/archive-engine/build.gradle.kts
+    secrets: inherit

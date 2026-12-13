@@ -1,0 +1,143 @@
+name: CI
+
+# Checks every push to dev (not main or tags: those commits were checked on dev), every pull
+# request, and a manual run (Actions > CI > Run workflow):
+#   linux    shared tests, Detekt/check, localization checks
+#   macos    shared + desktop tests, macOS compile, unsigned .dmg + size report, DEV .app bundle check
+#   windows  shared + desktop tests, Windows compile, unsigned .msi + size report, DEV .msi upgrade check
+# Runner images use explicit named versions (never -latest) and actions are pinned by full SHA.
+
+on:
+  push:
+    branches: [dev]
+    paths-ignore: ["specs/**", "**/*.md", "docs/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/archive-native-cache
+          key: archive-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
+      - name: Localization & suite checks
+        run: |
+          node ks-utility/typescript/tools/lang.mjs check shared/src/commonMain/lang
+          node ks-utility/typescript/tools/suite-check.mjs . --rehearsal
+      - name: Shared tests and static checks
+        env:
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+        run: ./gradlew --no-daemon :shared:desktopTest :shared:check
+
+  windows:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/archive-native-cache
+          key: archive-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
+      - name: Tests, Windows compile, release .msi, and DEV .msi upgrade check
+        env:
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+        run: ./gradlew --no-daemon :shared:desktopTest :shared:check :desktop:windows:compileKotlin :desktop:windows:packageReleaseMsi
+      - name: Verify release .msi size
+      - name: Build DEV .msi and verify same-version upgrade flag
+        env:
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+        run: |
+          ./gradlew --no-daemon -PksVariant=dev :desktop:windows:packageMsi
+          dev_msi="$(find desktop/windows/build/compose/binaries/main/msi -name '*.msi' | head -n 1)"
+          if [ -z "$dev_msi" ]; then echo "Missing DEV .msi"; exit 1; fi
+          pwsh -File scripts/msi-dev-upgrade.ps1 -Msi "$dev_msi" -Check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-msi-unsigned
+          compression-level: 0
+          path: desktop/windows/build/compose/binaries/**/*.msi
+          if-no-files-found: error
+          retention-days: 14
+
+  macos:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/archive-native-cache
+          key: archive-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
+      - name: Tests, macOS compile, release .dmg
+        env:
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+        run: |
+          ./gradlew --no-daemon :shared:desktopTest :shared:check :desktop:mac:compileKotlin :desktop:mac:packageReleaseDmg
+          ls -lh desktop/mac/build/compose/binaries/**/*.dmg
+      - name: Build DEV .app bundle and verify Info.plist
+        env:
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+        run: |
+          ./gradlew --no-daemon -PksVariant=dev :desktop:mac:createDistributable
+          app="$(find desktop/mac/build/compose/binaries/main/app -maxdepth 2 -name '*.app' | head -n 1)"
+          if [ -z "$app" ]; then echo "Missing DEV .app"; exit 1; fi
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")"
+          echo "DEV bundle id: $bundle_id"
+          [ "$bundle_id" = "com.ks.zipextractor.dev" ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-dmg-unsigned
+          compression-level: 0
+          path: desktop/mac/build/compose/binaries/**/*.dmg
+          if-no-files-found: error
+          retention-days: 14

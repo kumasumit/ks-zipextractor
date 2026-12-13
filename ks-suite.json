@@ -1,0 +1,12 @@
+{
+  "name": "KS ZipExtractor",
+  "group": "desktop",
+  "icon": "archive",
+  "platforms": ["macos", "windows"],
+  "platformStatus": { "windows": "beta" },
+  "stack": "Kotlin Multiplatform",
+  "tagline": {
+    "en": "Fast, local-first archive extractor and creator for macOS and Windows.",
+    "hi": "macOS और Windows के लिए तेज़, लोकल-फ़र्स्ट आर्काइव एक्सट्रैक्टर और क्रिएटर।"
+  }
+}
