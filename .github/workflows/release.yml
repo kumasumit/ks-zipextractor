@@ -36,8 +36,8 @@ concurrency:
 
 jobs:
   release:
-    # Shared release workflow: @main for production releases; @dev only while a DEV build tries a ks-utility dev pin.
-    uses: kumasumit/ks-utility/.github/workflows/kotlin-app-release.yml@dev
+    # Shared release workflow pinned to ks-utility @main for production releases.
+    uses: kumasumit/ks-utility/.github/workflows/kotlin-app-release.yml@main
     permissions:
       contents: write
       id-token: write
