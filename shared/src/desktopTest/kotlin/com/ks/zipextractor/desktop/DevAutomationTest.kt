@@ -104,4 +104,19 @@ class DevAutomationTest {
             temp.deleteRecursively()
         }
     }
+
+    @Test
+    fun aCommandFileIsTakenBeforeItRunsSoQuitNeverRepeatsAtTheNextStart() {
+        val dir = createTempDirectory("ks-ze-claim").toFile()
+        try {
+            val cmd = File(dir, "0001.cmd").apply { writeText("theme|dark\nquit\n") }
+            assertEquals(listOf(cmd), DevAutomation.pending(dir))
+            assertEquals(listOf("theme|dark", "quit"), DevAutomation.claim(cmd))
+            assertTrue(DevAutomation.pending(dir).isEmpty(), "a restarted app must not see the quit again")
+            assertNull(DevAutomation.claim(cmd))
+            assertEquals(File(dir, "0001.result"), DevAutomation.resultFile(cmd))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

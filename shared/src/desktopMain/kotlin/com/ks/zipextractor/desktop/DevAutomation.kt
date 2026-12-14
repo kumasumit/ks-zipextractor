@@ -37,6 +37,18 @@ object DevAutomation {
         dir.listFiles { f -> f.isFile && f.name.endsWith(".cmd") }.orEmpty().sortedBy { it.name }
 
     /**
+     * Takes a command file before it runs (renamed to `*.done`), so a file that quits the app is
+     * never run again at the next start. Returns its lines, or null if another reader took it.
+     */
+    fun claim(cmd: File): List<String>? {
+        val done = File(cmd.parentFile, cmd.name.removeSuffix(".cmd") + ".done")
+        if (!cmd.renameTo(done)) return null
+        return done.readLines()
+    }
+
+    fun resultFile(cmd: File): File = File(cmd.parentFile, cmd.name.removeSuffix(".cmd") + ".result")
+
+    /**
      * True when nothing is loading or running and no question waits: what `wait|<ms>` waits for.
      * A finished operation's dialog (Done, Failed) counts as idle.
      */

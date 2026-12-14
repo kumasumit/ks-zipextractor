@@ -199,7 +199,8 @@ fun runDesktopApp(config: DesktopConfig) {
                     )
                     while (true) {
                         DevAutomation.pending(dir).forEach { cmd ->
-                            val results = cmd.readLines().map { line ->
+                            val lines = DevAutomation.claim(cmd) ?: return@forEach
+                            val results = lines.map { line ->
                                 val name = line.substringBefore('|').trim().lowercase()
                                 val result = if (name == "wait" || name == "wait-prompt") {
                                     val ms = line.substringAfter('|', "30000").trim().toLongOrNull() ?: 30_000L
@@ -214,8 +215,7 @@ fun runDesktopApp(config: DesktopConfig) {
                                 delay(150)
                                 "$result\t$line"
                             }
-                            File(dir, cmd.name.removeSuffix(".cmd") + ".result").writeText(results.joinToString("\n", postfix = "\n"))
-                            cmd.renameTo(File(dir, cmd.name.removeSuffix(".cmd") + ".done"))
+                            DevAutomation.resultFile(cmd).writeText(results.joinToString("\n", postfix = "\n"))
                         }
                         delay(300)
                     }
