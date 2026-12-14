@@ -1,4 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.security.MessageDigest
+import java.util.zip.ZipFile
 
 // macOS entry point and packaging (.dmg). Apple Silicon (arm64) only.
 plugins {
@@ -55,3 +57,42 @@ compose.desktop {
         }
     }
 }
+
+// issue: ZE-006
+// Packaging re-signs native libraries inside the app's jars. Every bundled native file that carries a
+// `.sha256` sidecar must still match it in the packaged app, or the engine refuses to load it (RAR
+// stopped working on macOS this way). Checked on the built .app before any .dmg is made.
+fun registerNativeSidecarCheck(name: String, distributable: String, appDir: String) =
+    tasks.register(name) {
+        group = "verification"
+        description = "Checks every packaged native library against its .sha256 sidecar."
+        dependsOn(distributable)
+        val app = layout.buildDirectory.dir(appDir)
+        doLast {
+            val jars = app.get().asFile.walkTopDown().filter { it.isFile && it.name.endsWith(".jar") }.toList()
+            check(jars.isNotEmpty()) { "No packaged jars under ${app.get().asFile}" }
+            var checked = 0
+            val problems = mutableListOf<String>()
+            for (jar in jars) ZipFile(jar).use { zip ->
+                val entries = zip.entries().asSequence().map { it.name }.toSet()
+                for (sidecar in entries.filter { it.startsWith("natives/") && it.endsWith(".sha256") }) {
+                    val lib = sidecar.removeSuffix(".sha256")
+                    if (lib !in entries) { problems += "${jar.name}: $lib missing"; continue }
+                    val expected = zip.getInputStream(zip.getEntry(sidecar)).reader().readText().trim().lowercase()
+                    val actual = MessageDigest.getInstance("SHA-256")
+                        .digest(zip.getInputStream(zip.getEntry(lib)).readBytes())
+                        .joinToString("") { "%02x".format(it) }
+                    if (actual != expected) problems += "${jar.name}: $lib is $actual, sidecar says $expected"
+                    checked++
+                }
+            }
+            check(problems.isEmpty()) { "Packaged native libraries changed after build:\n" + problems.joinToString("\n") }
+            check(checked > 0) { "No native library with a .sha256 sidecar found in the packaged app" }
+            logger.lifecycle("Packaged native libraries match their sidecars ($checked checked)")
+        }
+    }
+
+val checkNatives = registerNativeSidecarCheck("checkPackagedNatives", "createDistributable", "compose/binaries/main/app")
+val checkReleaseNatives = registerNativeSidecarCheck("checkReleasePackagedNatives", "createReleaseDistributable", "compose/binaries/main-release/app")
+tasks.matching { it.name == "packageDmg" }.configureEach { dependsOn(checkNatives) }
+tasks.matching { it.name == "packageReleaseDmg" }.configureEach { dependsOn(checkReleaseNatives) }

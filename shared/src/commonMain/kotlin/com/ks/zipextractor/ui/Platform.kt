@@ -1,6 +1,8 @@
 package com.ks.zipextractor.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.ks.zipextractor.settings.LightOnlyTheme
 import com.ks.zipextractor.settings.ThemeSetting
 
@@ -23,3 +25,7 @@ interface PlatformHost {
 expect fun ProvideLanguage(language: String, content: @Composable () -> Unit)
 
 expect fun formatEpochMillis(epochMs: Long, language: String): String
+
+/** A visible vertical scrollbar for [state] (desktop), so content below or above the fold is never mistaken for missing. */
+@Composable
+expect fun VerticalScrollIndicator(state: ScrollState, modifier: Modifier = Modifier)

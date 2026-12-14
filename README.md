@@ -13,7 +13,7 @@ KS ZipExtractor opens, inspects, tests, extracts, and creates archives right on 
 | Platform | Notes |
 |---|---|
 | macOS | Apple silicon (M1 and later) only; disk image (`.dmg`) |
-| Windows 10 and 11 | **Beta** — installer (`.msi`), x64; passes automated CI install/start/uninstall checks, pending real-PC hands-on pass |
+| Windows 10 and 11 | Installer (`.msi`), x64; tested on a real Windows 11 PC |
 
 ## Download and install
 
@@ -41,10 +41,10 @@ There is nothing to set up. Open the app, drop an archive (or non-archive files 
 
 ## Settings
 
-Open **Settings** (the sliders icon at the top right, or **File → Settings** on Windows / the app menu on macOS).
-- **Language:** Same as the system, English, or हिंदी. Changes UI and menus immediately without a restart.
-- **Appearance → Theme:** System default, Light, or Dark. Changes the window, menus, and Windows title bar live.
-- **Extraction defaults:** Toggle smart extraction by default, preserving modification times, and default conflict handling (ask every time, auto-rename, overwrite, or skip).
+Open **Settings** (the sliders icon at the top right, or **File → Settings** on Windows / the app menu on macOS). Each choice is a drop-down that shows its current value; open it with a click, or with Enter or the Down arrow key, and the chosen value is ticked. A choice applies at once and is remembered.
+- **Appearance → Language:** Same as the system (shown with the language it uses now), English, or हिंदी. Changes the app and its menus at once, without a restart.
+- **Appearance → Theme:** System default (shown with the theme it uses now), Light, or Dark. Changes the window, menus, and Windows title bar at once.
+- **Extraction:** Smart extraction On or Off, Keep original file dates On or Off, and what to do when a file already exists (ask every time, auto-rename, overwrite, or skip).
 - **App updates:** Toggle automatic daily checks and check or install updates manually.
 
 ## Privacy

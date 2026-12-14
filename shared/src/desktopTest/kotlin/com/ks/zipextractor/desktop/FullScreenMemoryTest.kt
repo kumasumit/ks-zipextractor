@@ -117,4 +117,13 @@ class FullScreenMemoryTest {
         assertEquals(DpSize(960.dp, 720.dp), atLeastMinimum(DpSize(480.dp, 360.dp), 2f))
         assertEquals(600 to 450, minimumPixels(1.25f))
     }
+
+    // issue: ZE-005
+    @Test
+    fun macWindowsUsePointsSoRetinaNeverDoublesTheMinimum() {
+        assertEquals(1f, windowUnitScale("Mac OS X", 2f))
+        assertEquals(DpSize(480.dp, 360.dp), atLeastMinimum(DpSize(300.dp, 200.dp), windowUnitScale("Mac OS X", 2f)))
+        assertEquals(1.25f, windowUnitScale("Windows 11", 1.25f))
+        assertEquals(1f, windowUnitScale("Windows 11", 0.5f))
+    }
 }

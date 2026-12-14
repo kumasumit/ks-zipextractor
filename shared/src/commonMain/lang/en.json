@@ -107,6 +107,8 @@
   "create.action": "Create",
   "settings.appearance": "Appearance",
   "settings.extraction": "Extraction",
+  "settings.on": "On",
+  "settings.off": "Off",
   "settings.smartExtract": "Smart extraction",
   "settings.smartExtractHint": "Avoids extra nested folders when an archive has a single root folder.",
   "settings.preserveMtime": "Keep original file dates",

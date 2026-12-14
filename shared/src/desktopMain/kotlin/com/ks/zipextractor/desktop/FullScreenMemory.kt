@@ -110,8 +110,18 @@ internal fun atLeastMinimum(size: DpSize, scale: Float): DpSize {
     return DpSize(size.width.coerceAtLeast(w.dp), size.height.coerceAtLeast(h.dp))
 }
 
-internal fun screenScale(frame: java.awt.Window): Float =
-    runCatching { frame.graphicsConfiguration.defaultTransform.scaleX.toFloat() }.getOrDefault(1f).takeIf { it >= 1f } ?: 1f
+internal fun screenScale(frame: java.awt.Window): Float = windowUnitScale(
+    System.getProperty("os.name").orEmpty(),
+    runCatching { frame.graphicsConfiguration.defaultTransform.scaleX.toFloat() }.getOrDefault(1f),
+)
+
+/**
+ * How many window units one dp is. On Windows the window unit can be one physical pixel, so the
+ * display scale applies; macOS sizes windows in points (Retina reports scale 2), so it never does.
+ */
+// issue: ZE-005
+internal fun windowUnitScale(osName: String, transformScale: Float): Float =
+    if (osName.startsWith("Mac")) 1f else transformScale.takeIf { it >= 1f } ?: 1f
 
 internal fun windowShortcutHandler(ownMenuBar: Boolean, menus: () -> List<TopMenu>): (KeyEvent) -> Boolean =
     { event -> ownMenuBar && handleMenuShortcut(menus(), event) }

@@ -35,21 +35,23 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/dev' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/archive-native-cache
-          key: archive-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
+          path: ${{ runner.temp }}/ks-archive-engine-native
+          key: archive-engine-unrar-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
       - name: Localization & suite checks
         run: |
           node ks-utility/typescript/tools/lang.mjs check shared/src/commonMain/lang
           node ks-utility/typescript/tools/suite-check.mjs . --rehearsal
       - name: Shared tests and static checks
         env:
-          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/ks-archive-engine-native
         run: ./gradlew --no-daemon :shared:desktopTest :shared:check
 
   windows:
@@ -68,23 +70,25 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/dev' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/archive-native-cache
-          key: archive-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
+          path: ${{ runner.temp }}/ks-archive-engine-native
+          key: archive-engine-unrar-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
       - name: Tests, Windows compile, release .msi, and DEV .msi upgrade check
         env:
-          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/ks-archive-engine-native
         run: ./gradlew --no-daemon :shared:desktopTest :shared:check :desktop:windows:compileKotlin :desktop:windows:packageReleaseMsi
       - name: Verify release .msi size
         run: find desktop/windows/build/compose/binaries -name '*.msi' -exec ls -lh {} +
       - name: Build DEV .msi and verify same-version upgrade flag
         env:
-          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/ks-archive-engine-native
         run: |
           ./gradlew --no-daemon -PksVariant=dev :desktop:windows:packageMsi
           dev_msi="$(find desktop/windows/build/compose/binaries/main/msi -name '*.msi' | head -n 1)"
@@ -111,23 +115,25 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/dev' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ runner.temp }}/archive-native-cache
-          key: archive-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
+          path: ${{ runner.temp }}/ks-archive-engine-native
+          key: archive-engine-unrar-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ks-utility/kotlin/archive-engine/native/**', 'ks-utility/kotlin/archive-engine/build.gradle.kts') }}
       - name: Tests, macOS compile, release .dmg
         env:
-          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/ks-archive-engine-native
         run: |
           ./gradlew --no-daemon :shared:desktopTest :shared:check :desktop:mac:compileKotlin :desktop:mac:packageReleaseDmg
           find desktop/mac/build/compose/binaries -name '*.dmg' -exec ls -lh {} +
       - name: Build DEV .app bundle and verify Info.plist
         env:
-          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
+          ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/ks-archive-engine-native
         run: |
           ./gradlew --no-daemon -PksVariant=dev :desktop:mac:createDistributable
           app="$(find desktop/mac/build/compose/binaries/main/app -maxdepth 2 -name '*.app' | head -n 1)"
