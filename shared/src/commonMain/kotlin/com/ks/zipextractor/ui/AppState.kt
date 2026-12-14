@@ -515,6 +515,11 @@ class ZipExtractorState(
         }
     }
 
+    /** Extract To with the folder already chosen (what the folder picker returns). */
+    fun extractToDirectory(tab: ArchiveTabState, destinationDir: String) {
+        runExtract(tab, destinationDir = destinationDir, selectedPaths = null, smartExtract = extractionPrefs.smartExtract)
+    }
+
     fun extractSelected(tab: ArchiveTabState) {
         val selection = tab.selectedPaths
         if (selection.isEmpty()) return

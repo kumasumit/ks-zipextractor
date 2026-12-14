@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -53,7 +55,12 @@ import com.ks.zipextractor.ui.ProvideLanguage
 import com.ks.zipextractor.ui.ZipExtractorApp
 import com.ks.zipextractor.ui.ZipExtractorState
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
 import java.awt.Dimension
@@ -139,6 +146,9 @@ fun runDesktopApp(config: DesktopConfig) {
             app.closeAllTabsOnExit()
             exitApplication()
         }
+        // DEV automation only: what the state report shows of the menu bar and the theme in effect.
+        val devMenuTitles = remember { mutableStateOf(emptyList<String>()) }
+        val devDark = remember { mutableStateOf(false) }
 
         Window(
             onCloseRequest = quit,
@@ -164,16 +174,51 @@ fun runDesktopApp(config: DesktopConfig) {
 
             StateReport.target(DesktopVariant.isDev)?.let { file ->
                 LaunchedEffect(Unit) {
-                    snapshotFlow {
-                        StateReport.json(
-                            activeTab = app.activeTab?.displayName,
-                            tabCount = app.tabs.size,
-                            settingsOpen = app.showSettings,
-                            createOpen = app.createDialog != null,
-                            widthPx = window.width,
-                            heightPx = window.height,
+                    val report = {
+                        DevAutomation.state(
+                            app,
+                            devMenuTitles.value,
+                            windowState.size.width.value.toInt(),
+                            windowState.size.height.value.toInt(),
+                            devDark.value,
                         )
-                    }.collect { StateReport.write(file, it) }
+                    }
+                    combine(snapshotFlow { report() }, app.updates?.status ?: flowOf(null)) { _, _ -> report() }
+                        .collect { StateReport.write(file, it) }
+                }
+            }
+
+            DevAutomation.dir(DesktopVariant.isDev)?.let { dir ->
+                LaunchedEffect(Unit) {
+                    val hooks = DevAutomation.Hooks(
+                        resize = { w, h ->
+                            windowState.placement = WindowPlacement.Floating
+                            windowState.size = DpSize(w.dp, h.dp)
+                        },
+                        quit = quit,
+                    )
+                    while (true) {
+                        DevAutomation.pending(dir).forEach { cmd ->
+                            val results = cmd.readLines().map { line ->
+                                val name = line.substringBefore('|').trim().lowercase()
+                                val result = if (name == "wait" || name == "wait-prompt") {
+                                    val ms = line.substringAfter('|', "30000").trim().toLongOrNull() ?: 30_000L
+                                    val reached = withTimeoutOrNull(ms) {
+                                        snapshotFlow { if (name == "wait") DevAutomation.isIdle(app) else DevAutomation.hasPromptOrResult(app) }
+                                            .first { it }
+                                    }
+                                    if (reached == null) "error: timeout" else "ok"
+                                } else {
+                                    DevAutomation.run(app, line, hooks)
+                                }
+                                delay(150)
+                                "$result\t$line"
+                            }
+                            File(dir, cmd.name.removeSuffix(".cmd") + ".result").writeText(results.joinToString("\n", postfix = "\n"))
+                            cmd.renameTo(File(dir, cmd.name.removeSuffix(".cmd") + ".done"))
+                        }
+                        delay(300)
+                    }
                 }
             }
 
@@ -253,6 +298,10 @@ fun runDesktopApp(config: DesktopConfig) {
                 window.title = if (activeName != null) "$activeName — $appName" else appName
                 val menus = appMenus(app, config, quit, window)
                 menusNow[0] = menus
+                SideEffect {
+                    devMenuTitles.value = menus.map { it.label }
+                    devDark.value = darkScreen
+                }
                 if (!config.ownMenuBar) NativeMenuBar(menus)
                 Column {
                     if (config.ownMenuBar && !app.fullScreen) {
