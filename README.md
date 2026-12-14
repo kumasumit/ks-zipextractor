@@ -13,7 +13,7 @@ KS ZipExtractor opens, inspects, tests, extracts, and creates archives right on 
 | Platform | Notes |
 |---|---|
 | macOS | Apple silicon (M1 and later) only; disk image (`.dmg`) |
-| Windows 10 and 11 | **Beta** — installer (`.msi`), x64; passes automated CI install/start/uninstall checks, pending real-PC hands-on pass |
+| Windows 10 and 11 | Installer (`.msi`), x64; tested on a real Windows 11 PC |
 
 ## Download and install
 

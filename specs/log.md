@@ -1,5 +1,6 @@
 # 2026-12-14
 
+* **1.1.0 ready:** `issues.md` ZE-003 to ZE-006 (ZIP modes, 7z name encryption, Retina minimum window, RAR refused in packaged macOS builds) fixed; `progress.md` records the Windows hands-on pass (37/37) and the macOS pass; `plan-per-platform.md`: Windows leaves Beta; `dev-automation.md`: `choice|<key>` opens a Settings drop-down.
 * **1.1.0 (Windows leaves Beta):** ZE-001 (Settings scrollbar, so Language and Theme are never hidden) and ZE-002 (bomb guard proven by tests) in `issues.md`; new playbook `dev-automation.md` (DEV-only command files and state report for device tests).
 
 # 2026-12-13

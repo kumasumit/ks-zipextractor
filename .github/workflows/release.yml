@@ -50,6 +50,9 @@ jobs:
       display-name: KS ZipExtractor
       mac-module: ":desktop:mac"
       windows-module: ":desktop:windows"
+      # Windows left Beta with 1.1.0 (owner D42, 2026-12-14) after the full automated test on the
+      # owner's real Windows 11 laptop; see specs/progress.md, "Windows hands-on pass".
+      beta-platforms: ""
       known-limits: |
         mac: Needs a Mac with Apple Silicon.
       test-tasks: ":shared:desktopTest :shared:check"
