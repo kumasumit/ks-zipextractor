@@ -36,9 +36,8 @@ concurrency:
 
 jobs:
   release:
-    # Temporary @dev while archive-engine Phase 1+2 is not yet tagged onto ks-utility main;
-    # switch to @main before any production tag release (ks-suite-check rejects @dev on tag release).
-    uses: kumasumit/ks-utility/.github/workflows/kotlin-app-release.yml@dev
+    # Shared release workflow pinned to ks-utility @main for production releases.
+    uses: kumasumit/ks-utility/.github/workflows/kotlin-app-release.yml@main
     permissions:
       contents: write
       id-token: write
@@ -51,7 +50,6 @@ jobs:
       display-name: KS ZipExtractor
       mac-module: ":desktop:mac"
       windows-module: ":desktop:windows"
-      beta-platforms: "windows"
       known-limits: |
         mac: Needs a Mac with Apple Silicon.
       test-tasks: ":shared:desktopTest :shared:check"

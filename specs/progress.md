@@ -7,8 +7,11 @@ tags: [plan, progress, checkpoint]
 
 # Progress
 
-Updated 2026-12-13.
+Updated 2026-12-14.
 
+- **Verified DEV device pass (`1.0.0-dev+a78e43c`, run `49203345972`, 2026-12-14 09:03 IST):**
+  - **macOS (`arm64`):** `KS ZipExtractor DEV.app` (`60357785` B `.dmg`) verified `CFBundleIdentifier=com.ks.zipextractor.dev`, `CFBundleShortVersionString=1.0.0`, `LSHandlerRank=Alternate`, and opened `sample.zip` (`tabCount: 1`, `960x720`).
+  - **Windows hands-on pass: 2026-12-14** (`Sumit-PC` via `ssh win-test`): `ks-zipextractor-dev-1.0.0-dev+a78e43c-windows-x64.msi` (`50507776` B) passed silent `msiexec /qn` install (`ExitCode=0`), same-version DEV MSI upgrade reinstall (`ExitCode=0`), Uninstall registry entry `KS ZipExtractor DEV (1.0.0)`, interactive Session 1 screenshots archived in `ks-suite-private` (Home Dark EN, Browser Dark EN, Browser Light HI with Devanagari `AppMenuBar`, toolbar, tree & table), and clean MSI uninstall (`ExitCode=0`, `KS StreamFlix Server` untouched).
 - **Phase 3 & 4 local scaffold complete (2026-12-13):**
   - Initialized repository on `dev` with `ks-utility` pinned to `933577e` (`archive-engine` Phase 1+2).
   - Implemented `shared/` (`com.ks.zipextractor`) backed by `com.ks.utility.archive.ArchiveEngine`, Class C `java.util.prefs` storage (zero password persistence), Home/Dropzone (`DropTarget`), single-window multi-tab Archive Browser, Progress/Password/Conflict/Ratio-Warning/Create-Archive dialogs, Settings (Language EN/HI, Appearance → Theme via `com.ks:utility-theme`, Extraction defaults, App updates via `com.ks:utility-app-update`), responsive window & `AppMenuBar`.
