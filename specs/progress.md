@@ -20,7 +20,7 @@ Updated 2026-12-14.
     - Check for updates reports a DEV build;
     - the 480x360 window.
     Windows leaves Beta with 1.1.0 (`beta-platforms: ""`).
-  - **macOS:** the same plan passed 38/38 on a locally packaged DEV app of the same commit, including the same output on both platforms. The CI DMG pass is recorded below once the hosted macOS runner has built it.
+  - **macOS (CI DMG pass, 2026-12-14 22:15 IST):** `ks-zipextractor-dev-1.1.0-dev+dd8da36-macos-arm64.dmg` (DEV run `49330823681`, SHA-256 `07f165eafe2f9b1e3ea216e90908692d8c6a9f3077e2143190c1287f3ad6b7b9`, `ks-utility v0.30.0`, installed to `~/Applications/aiDevTest/` via `KS-Suite/scripts/install-dev-mac.sh`): **38/38 PASS**, including RAR4/5, solid, multi-volume, encrypted and header-encrypted RAR (KU-046), AES ZIP/7z, header-encrypted 7z, bomb guard, 480x360 window, Dark + Hindi persistence, and identical output hashes to Windows (`win3`). Supporting local pass (`38/38`) retained.
   - **Fixed for 1.1.0:**
     - ZE-001: Settings scrollbar.
     - ZE-002: bomb guard proven.
