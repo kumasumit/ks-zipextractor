@@ -58,7 +58,14 @@ forget_app() {
 }
 
 install_mac() {
-    local installed="/Applications/KS ZipExtractor DEV.app" previous="build/dev-loop/previous"
+    local app_name="KS ZipExtractor DEV.app"
+    local home="${HOME:?HOME is not set}"
+    [[ "$home" == /Users/* && "$home" != *".."* ]] || { echo "unexpected HOME: $home" >&2; return 1; }
+    local dest="$home/Applications/aiDevTest"
+    local installed="$dest/$app_name" previous="build/dev-loop/previous"
+    [[ "$dest" == "$home/Applications/aiDevTest" && "$dest" != "/Applications"* && "$dest" != *".."* ]] || { echo "bad destination: $dest" >&2; return 1; }
+    [[ "$installed" == "$dest/$app_name" ]] || { echo "bad target: $installed" >&2; return 1; }
+    mkdir -p -- "$dest"
     local running="$installed/Contents/MacOS/"
     [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Contents/Info.plist")" == com.ks.zipextractor.dev ]] ||
         { echo "Not the DEV app: $1" >&2; return 1; }
@@ -69,13 +76,18 @@ install_mac() {
     fi
     rm -rf "$previous"
     mkdir -p "$previous"
-    [[ ! -d "$installed" ]] || mv "$installed" "$previous/" || return 1
+    if [[ -e "$installed" || -L "$installed" ]]; then
+        [[ -d "$installed" && ! -L "$installed" && "$(dirname -- "$installed")" == "$dest" && "$(basename -- "$installed")" == "$app_name" ]] ||
+            { echo "refusing to remove $installed" >&2; return 1; }
+        mv "$installed" "$previous/" || return 1
+    fi
     if ! ditto "$1" "$installed"; then
         rm -rf "$installed"
-        [[ ! -d "$previous/KS ZipExtractor DEV.app" ]] || mv "$previous/KS ZipExtractor DEV.app" "$installed"
+        [[ ! -d "$previous/$app_name" ]] || mv "$previous/$app_name" "$installed"
         return 1
     fi
-    forget_app "$previous/KS ZipExtractor DEV.app"
+    xattr -dr com.apple.quarantine "$installed" 2>/dev/null || true
+    forget_app "$previous/$app_name"
     [[ "$1" != desktop/mac/build/* ]] || forget_app "$1"
     [[ -z "${2:-}" ]] || open "$installed"
 }
