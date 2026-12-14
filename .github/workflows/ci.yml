@@ -81,6 +81,7 @@ jobs:
           ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
         run: ./gradlew --no-daemon :shared:desktopTest :shared:check :desktop:windows:compileKotlin :desktop:windows:packageReleaseMsi
       - name: Verify release .msi size
+        run: ls -lh desktop/windows/build/compose/binaries/**/*.msi
       - name: Build DEV .msi and verify same-version upgrade flag
         env:
           ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
