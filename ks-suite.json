@@ -3,6 +3,7 @@
   "group": "desktop",
   "icon": "archive",
   "platforms": ["macos", "windows"],
+  "platformStatus": {},
   "stack": "Kotlin Multiplatform",
   "tagline": {
     "en": "Fast, local-first archive extractor and creator for macOS and Windows.",
