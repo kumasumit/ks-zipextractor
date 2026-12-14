@@ -166,9 +166,13 @@ class ArchiveGatewayIntegrationTest {
             )
             assertIs<GatewayResult.Success<CreateSummary>>(created)
 
-            val listed = gateway.list(archive.absolutePath)
+            // Encrypted names (ZE-004): even the listing needs the password.
+            val hidden = gateway.list(archive.absolutePath)
+            assertIs<GatewayResult.Failure>(hidden)
+            assertTrue((hidden.error as? GatewayError.PasswordRequired)?.headerEncrypted == true, "got ${hidden.error}")
+            val listed = gateway.list(archive.absolutePath, password = pw.copyOf())
             assertIs<GatewayResult.Success<GatewayListing>>(listed)
-            assertTrue(listed.value.hasEncryptedEntries)
+            assertTrue(listed.value.hasEncryptedEntries || listed.value.isHeaderEncrypted)
 
             val dest = File(tempDir, "out7z")
             val noPw = gateway.extract(archive.absolutePath, dest.absolutePath, smartExtract = false)
