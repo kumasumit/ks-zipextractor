@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ks.zipextractor.archive.DefaultConflictMode
@@ -57,6 +59,11 @@ import com.ks.zipextractor.settings.LanguageChoice
 import com.ks.zipextractor.settings.ThemeSetting
 import org.jetbrains.compose.resources.stringResource
 
+const val SETTINGS_SCROLL_TAG = "settings-scroll"
+const val SETTINGS_SCROLLBAR_TAG = "settings-scrollbar"
+const val SETTINGS_LANGUAGE_TAG = "settings-language"
+const val SETTINGS_APPEARANCE_TAG = "settings-appearance"
+
 @Composable
 fun SettingsDialog(app: ZipExtractorState) {
     val updatesInView = remember { BringIntoViewRequester() }
@@ -75,11 +82,15 @@ fun SettingsDialog(app: ZipExtractorState) {
         onDismissRequest = { app.showSettings = false },
         title = { Text(stringResource(Res.string.common_settings)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            // issue: ZE-001 - a visible scrollbar, so sections above or below the fold (Language,
+            // Appearance -> Theme when opened from Check for updates) never look missing.
+            val scroll = rememberScrollState()
+            Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.testTag(SETTINGS_SCROLL_TAG).verticalScroll(scroll).padding(end = 14.dp)) {
                 Text(
                     stringResource(Res.string.common_language),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp).testTag(SETTINGS_LANGUAGE_TAG),
                 )
                 LanguageChoice.entries.forEach { choice ->
                     val label = when (choice) {
@@ -119,6 +130,8 @@ fun SettingsDialog(app: ZipExtractorState) {
                     ) { UpdateSection(updates) }
                 }
             }
+            VerticalScrollIndicator(scroll, Modifier.align(Alignment.CenterEnd).matchParentSize().wrapContentWidth(Alignment.End).testTag(SETTINGS_SCROLLBAR_TAG))
+            }
         },
         confirmButton = {
             TextButton(onClick = { app.showSettings = false }) { Text(stringResource(Res.string.common_close)) }
@@ -133,7 +146,7 @@ private fun AppearanceSection(theme: ThemeSetting) {
     Text(
         stringResource(Res.string.settings_appearance),
         style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(bottom = 6.dp),
+        modifier = Modifier.padding(bottom = 6.dp).testTag(SETTINGS_APPEARANCE_TAG),
     )
     Text(
         stringResource(Res.string.common_theme_title),
