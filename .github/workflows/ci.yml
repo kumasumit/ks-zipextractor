@@ -81,7 +81,7 @@ jobs:
           ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
         run: ./gradlew --no-daemon :shared:desktopTest :shared:check :desktop:windows:compileKotlin :desktop:windows:packageReleaseMsi
       - name: Verify release .msi size
-        run: ls -lh desktop/windows/build/compose/binaries/**/*.msi
+        run: find desktop/windows/build/compose/binaries -name '*.msi' -exec ls -lh {} +
       - name: Build DEV .msi and verify same-version upgrade flag
         env:
           ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
@@ -124,7 +124,7 @@ jobs:
           ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
         run: |
           ./gradlew --no-daemon :shared:desktopTest :shared:check :desktop:mac:compileKotlin :desktop:mac:packageReleaseDmg
-          ls -lh desktop/mac/build/compose/binaries/**/*.dmg
+          find desktop/mac/build/compose/binaries -name '*.dmg' -exec ls -lh {} +
       - name: Build DEV .app bundle and verify Info.plist
         env:
           ARCHIVE_ENGINE_NATIVE_CACHE: ${{ runner.temp }}/archive-native-cache
