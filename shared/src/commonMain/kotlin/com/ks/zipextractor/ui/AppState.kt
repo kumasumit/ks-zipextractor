@@ -310,6 +310,12 @@ class ZipExtractorState(
         private set
     val language: String get() = resolveLanguage(languageChoice, systemLanguages)
 
+    /** The Settings drop-down that is open now ("theme", "language", ...), or null. */
+    var settingsOpenChoice by mutableStateOf<String?>(null)
+
+    /** What "System language" resolves to now ("en" or "hi"), shown next to it in Settings. */
+    val systemLanguage: String get() = resolveLanguage(LanguageChoice.System, systemLanguages)
+
     var extractionPrefs by mutableStateOf(settings.extractionPreferences())
         private set
 

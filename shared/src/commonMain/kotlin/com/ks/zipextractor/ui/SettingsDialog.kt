@@ -1,26 +1,23 @@
 package com.ks.zipextractor.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +27,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ks.zipextractor.archive.DefaultConflictMode
 import com.ks.zipextractor.resources.Res
@@ -51,12 +47,13 @@ import com.ks.zipextractor.resources.settings_conflict_overwrite
 import com.ks.zipextractor.resources.settings_conflict_prompt
 import com.ks.zipextractor.resources.settings_conflict_skip
 import com.ks.zipextractor.resources.settings_extraction
+import com.ks.zipextractor.resources.settings_off
+import com.ks.zipextractor.resources.settings_on
 import com.ks.zipextractor.resources.settings_preserve_mtime
 import com.ks.zipextractor.resources.settings_preserve_mtime_hint
 import com.ks.zipextractor.resources.settings_smart_extract
 import com.ks.zipextractor.resources.settings_smart_extract_hint
 import com.ks.zipextractor.settings.LanguageChoice
-import com.ks.zipextractor.settings.ThemeSetting
 import org.jetbrains.compose.resources.stringResource
 
 const val SETTINGS_SCROLL_TAG = "settings-scroll"
@@ -68,6 +65,8 @@ const val SETTINGS_APPEARANCE_TAG = "settings-appearance"
 fun SettingsDialog(app: ZipExtractorState) {
     val updatesInView = remember { BringIntoViewRequester() }
     var highlightUpdates by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) { onDispose { app.settingsOpenChoice = null } }
 
     LaunchedEffect(app.showUpdatesInSettings) {
         if (app.showUpdatesInSettings) {
@@ -87,30 +86,7 @@ fun SettingsDialog(app: ZipExtractorState) {
             val scroll = rememberScrollState()
             Box(Modifier.fillMaxWidth()) {
             Column(Modifier.testTag(SETTINGS_SCROLL_TAG).verticalScroll(scroll).padding(end = 14.dp)) {
-                Text(
-                    stringResource(Res.string.common_language),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(bottom = 8.dp).testTag(SETTINGS_LANGUAGE_TAG),
-                )
-                LanguageChoice.entries.forEach { choice ->
-                    val label = when (choice) {
-                        LanguageChoice.System -> Res.string.common_language_system
-                        LanguageChoice.English -> Res.string.common_language_english
-                        LanguageChoice.Hindi -> Res.string.common_language_hindi
-                    }
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .selectable(app.languageChoice == choice, role = Role.RadioButton) { app.chooseLanguage(choice) }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = app.languageChoice == choice, onClick = null)
-                        Text(stringResource(label), Modifier.padding(start = 12.dp))
-                    }
-                }
-
-                HorizontalDivider(Modifier.padding(vertical = 14.dp))
-                AppearanceSection(app.host.theme)
+                AppearanceSection(app)
 
                 HorizontalDivider(Modifier.padding(vertical = 14.dp))
                 ExtractionDefaultsSection(app)
@@ -139,37 +115,66 @@ fun SettingsDialog(app: ZipExtractorState) {
     )
 }
 
-/** Settings -> Appearance -> Theme: System default, Light and Dark. */
+/** System default and System language show what they resolve to now, e.g. "System default (Dark)". */
+private fun systemValue(label: String, resolved: String) = "$label ($resolved)"
+
+/** Settings -> Appearance: Language and Theme, each a drop-down showing its current value. */
 @Composable
-private fun AppearanceSection(theme: ThemeSetting) {
-    if (theme.choices.isEmpty()) return
+private fun AppearanceSection(app: ZipExtractorState) {
+    val theme = app.host.theme
     Text(
         stringResource(Res.string.settings_appearance),
         style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(bottom = 6.dp).testTag(SETTINGS_APPEARANCE_TAG),
+        modifier = Modifier.padding(bottom = 4.dp).testTag(SETTINGS_APPEARANCE_TAG),
     )
-    Text(
-        stringResource(Res.string.common_theme_title),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(bottom = 4.dp),
-    )
-    theme.choices.forEach { id ->
-        val label = when (id) {
-            "light" -> Res.string.common_theme_light
-            "dark" -> Res.string.common_theme_dark
-            else -> Res.string.common_theme_system
-        }
-        Row(
-            Modifier.fillMaxWidth()
-                .selectable(theme.selected == id, role = Role.RadioButton) { theme.select(id) }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = theme.selected == id, onClick = null)
-            Text(stringResource(label), Modifier.padding(start = 12.dp))
-        }
+    val english = stringResource(Res.string.common_language_english)
+    val hindi = stringResource(Res.string.common_language_hindi)
+    val systemLanguage = app.systemLanguage
+    Box(Modifier.testTag(SETTINGS_LANGUAGE_TAG)) {
+        SettingChoiceRow(
+            key = "language",
+            expanded = app.settingsOpenChoice == "language",
+            onExpandedChange = { app.settingsOpenChoice = if (it) "language" else null },
+            label = stringResource(Res.string.common_language),
+            options = LanguageChoice.entries.map { choice ->
+                SettingOption(
+                    choice.name,
+                    when (choice) {
+                        LanguageChoice.System -> systemValue(
+                            stringResource(Res.string.common_language_system),
+                            if (systemLanguage == "hi") hindi else english,
+                        )
+                        LanguageChoice.English -> english
+                        LanguageChoice.Hindi -> hindi
+                    },
+                )
+            },
+            selectedId = app.languageChoice.name,
+            onSelect = { id -> app.chooseLanguage(LanguageChoice.valueOf(id)) },
+        )
     }
+    if (theme.choices.isEmpty()) return
+    val light = stringResource(Res.string.common_theme_light)
+    val dark = stringResource(Res.string.common_theme_dark)
+    val systemDark = isSystemInDarkTheme()
+    SettingChoiceRow(
+        key = "theme",
+            expanded = app.settingsOpenChoice == "theme",
+            onExpandedChange = { app.settingsOpenChoice = if (it) "theme" else null },
+        label = stringResource(Res.string.common_theme_title),
+        options = theme.choices.map { id ->
+            SettingOption(
+                id,
+                when (id) {
+                    "light" -> light
+                    "dark" -> dark
+                    else -> systemValue(stringResource(Res.string.common_theme_system), if (systemDark) dark else light)
+                },
+            )
+        },
+        selectedId = theme.selected,
+        onSelect = theme::select,
+    )
 }
 
 @Composable
@@ -178,57 +183,51 @@ private fun ExtractionDefaultsSection(app: ZipExtractorState) {
     Text(
         stringResource(Res.string.settings_extraction),
         style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(bottom = 8.dp),
+        modifier = Modifier.padding(bottom = 4.dp),
     )
-    SettingSwitchRow(
-        title = stringResource(Res.string.settings_smart_extract),
-        subtitle = stringResource(Res.string.settings_smart_extract_hint),
-        checked = prefs.smartExtract,
-        onToggle = app::setSmartExtractDefault,
+    val onOff = listOf(
+        SettingOption("on", stringResource(Res.string.settings_on)),
+        SettingOption("off", stringResource(Res.string.settings_off)),
     )
-    SettingSwitchRow(
-        title = stringResource(Res.string.settings_preserve_mtime),
-        subtitle = stringResource(Res.string.settings_preserve_mtime_hint),
-        checked = prefs.preserveModificationTime,
-        onToggle = app::setPreserveMtimeDefault,
+    SettingChoiceRow(
+        key = "smart-extract",
+            expanded = app.settingsOpenChoice == "smart-extract",
+            onExpandedChange = { app.settingsOpenChoice = if (it) "smart-extract" else null },
+        label = stringResource(Res.string.settings_smart_extract),
+        hint = stringResource(Res.string.settings_smart_extract_hint),
+        options = onOff,
+        selectedId = if (prefs.smartExtract) "on" else "off",
+        onSelect = { app.setSmartExtractDefault(it == "on") },
     )
-    Text(
-        stringResource(Res.string.settings_conflict_default),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    SettingChoiceRow(
+        key = "preserve-mtime",
+            expanded = app.settingsOpenChoice == "preserve-mtime",
+            onExpandedChange = { app.settingsOpenChoice = if (it) "preserve-mtime" else null },
+        label = stringResource(Res.string.settings_preserve_mtime),
+        hint = stringResource(Res.string.settings_preserve_mtime_hint),
+        options = onOff,
+        selectedId = if (prefs.preserveModificationTime) "on" else "off",
+        onSelect = { app.setPreserveMtimeDefault(it == "on") },
     )
-    DefaultConflictMode.entries.forEach { mode ->
-        val label = when (mode) {
-            DefaultConflictMode.PROMPT -> Res.string.settings_conflict_prompt
-            DefaultConflictMode.AUTO_RENAME -> Res.string.settings_conflict_auto_rename
-            DefaultConflictMode.OVERWRITE -> Res.string.settings_conflict_overwrite
-            DefaultConflictMode.SKIP -> Res.string.settings_conflict_skip
-        }
-        Row(
-            Modifier.fillMaxWidth()
-                .selectable(prefs.defaultConflictMode == mode, role = Role.RadioButton) { app.setDefaultConflictMode(mode) }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = prefs.defaultConflictMode == mode, onClick = null)
-            Text(stringResource(label), Modifier.padding(start = 12.dp))
-        }
-    }
-}
-
-@Composable
-private fun SettingSwitchRow(title: String, subtitle: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth()
-            .toggleable(checked, role = Role.Switch) { onToggle(it) }
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = checked, onCheckedChange = null)
-    }
+    SettingChoiceRow(
+        key = "conflict",
+            expanded = app.settingsOpenChoice == "conflict",
+            onExpandedChange = { app.settingsOpenChoice = if (it) "conflict" else null },
+        label = stringResource(Res.string.settings_conflict_default),
+        options = DefaultConflictMode.entries.map { mode ->
+            SettingOption(
+                mode.saved,
+                stringResource(
+                    when (mode) {
+                        DefaultConflictMode.PROMPT -> Res.string.settings_conflict_prompt
+                        DefaultConflictMode.AUTO_RENAME -> Res.string.settings_conflict_auto_rename
+                        DefaultConflictMode.OVERWRITE -> Res.string.settings_conflict_overwrite
+                        DefaultConflictMode.SKIP -> Res.string.settings_conflict_skip
+                    },
+                ),
+            )
+        },
+        selectedId = prefs.defaultConflictMode.saved,
+        onSelect = { id -> app.setDefaultConflictMode(DefaultConflictMode.entries.first { it.saved == id }) },
+    )
 }

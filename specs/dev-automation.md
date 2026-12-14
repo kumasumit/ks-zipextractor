@@ -16,7 +16,7 @@ Compose Desktop windows are not visible to Windows UI Automation, and pixel clic
 
 Commands call the same actions as the buttons, menus and dialogs, and every dialog still appears on screen, so a screenshot shows what a person would see. Nothing is relaxed: passwords, the decompression-bomb question, path checks and conflicts behave as with a person clicking.
 
-`open|<archive>` · `extract-smart` · `extract-to|<folder>` · `test` · `password|<text>` · `password-cancel` · `conflict|overwrite\|skip\|rename\|cancel[\|all]` · `ratio|abort\|continue` · `dismiss` · `close-tab` · `home` · `theme|system\|light\|dark` · `language|system\|en\|hi` · `settings|open\|close` · `check-updates` · `window|<width dp>|<height dp>` · `create|zip\|7z\|tar.gz|<output>|<password or empty>|<input>[|<input>...]` · `quit` · `wait|<ms>` (until nothing loads, runs or asks) · `wait-prompt|<ms>` (until a question or a result shows).
+`open|<archive>` · `extract-smart` · `extract-to|<folder>` · `test` · `password|<text>` · `password-cancel` · `conflict|overwrite\|skip\|rename\|cancel[\|all]` · `ratio|abort\|continue` · `dismiss` · `close-tab` · `home` · `theme|system\|light\|dark` · `language|system\|en\|hi` · `settings|open\|close` · `choice|language\|theme\|smart-extract\|preserve-mtime\|conflict\|none` (opens one Settings drop-down) · `check-updates` · `window|<width dp>|<height dp>` · `create|zip\|7z\|tar.gz|<output>|<password or empty>|<input>[|<input>...]` · `quit` · `wait|<ms>` (until nothing loads, runs or asks) · `wait-prompt|<ms>` (until a question or a result shows).
 
 Example (PowerShell, on the test machine, DEV app started with both variables set):
 

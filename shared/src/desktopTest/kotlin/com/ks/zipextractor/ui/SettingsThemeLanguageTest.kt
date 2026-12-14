@@ -1,8 +1,9 @@
 package com.ks.zipextractor.ui
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -22,7 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private class SettingsHost(store: MemorySettingsStore) : PlatformHost {
+internal class SettingsHost(store: MemorySettingsStore) : PlatformHost {
     override val theme = ThemeModeSetting(store)
     override fun pickArchiveToOpen(onPicked: (String?) -> Unit) {}
     override fun pickExtractDestination(suggestedDir: String?, onPicked: (String?) -> Unit) {}
@@ -33,7 +34,7 @@ private class SettingsHost(store: MemorySettingsStore) : PlatformHost {
 }
 
 /** A gateway the Settings dialog never calls: home screen needs only "no recents". */
-private val noGateway: ArchiveGateway = Proxy.newProxyInstance(
+internal val noGatewayForTests: ArchiveGateway = Proxy.newProxyInstance(
     ArchiveGateway::class.java.classLoader,
     arrayOf(ArchiveGateway::class.java),
 ) { _, method, _ ->
@@ -44,10 +45,19 @@ private val noGateway: ArchiveGateway = Proxy.newProxyInstance(
     }
 } as ArchiveGateway
 
+/** Opens a Settings drop-down and picks one value, as a mouse user would. */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.pick(key: String, id: String) {
+    onNodeWithTag(settingChoiceTag(key)).performScrollTo().performClick()
+    waitForIdle()
+    onNodeWithTag(settingOptionTag(key, id)).performClick()
+    waitForIdle()
+}
+
 @OptIn(ExperimentalTestApi::class)
 class SettingsThemeLanguageTest {
     private fun state(store: MemorySettingsStore = MemorySettingsStore()) = ZipExtractorState(
-        gateway = noGateway,
+        gateway = noGatewayForTests,
         host = SettingsHost(store),
         settings = store,
         systemLanguages = listOf("en-IN"),
@@ -69,8 +79,8 @@ class SettingsThemeLanguageTest {
                 onNodeWithTag(SETTINGS_SCROLLBAR_TAG).assertExists()
                 onNodeWithTag(SETTINGS_LANGUAGE_TAG).performScrollTo().assertIsDisplayed()
                 onNodeWithTag(SETTINGS_APPEARANCE_TAG).performScrollTo().assertIsDisplayed()
-                onNodeWithText("Dark").performScrollTo().assertIsDisplayed()
-                onNodeWithText("हिंदी").performScrollTo().assertIsDisplayed()
+                onNodeWithTag(settingChoiceTag("theme")).performScrollTo().assertIsDisplayed()
+                onNodeWithTag(settingChoiceTag("language")).performScrollTo().assertIsDisplayed()
             }
         }
     }
@@ -83,14 +93,14 @@ class SettingsThemeLanguageTest {
             setContent { ZipExtractorApp(app) }
             waitForIdle()
             assertEquals("system", app.host.theme.selected)
-            onNodeWithText("Dark").performScrollTo().performClick()
-            waitForIdle()
+            onNodeWithTag(settingChoiceTag("theme")).performScrollTo().assertTextContains("System default", substring = true)
+            pick("theme", "dark")
             assertEquals("dark", app.host.theme.selected)
             assertTrue(app.host.theme.isDark(systemIsDark = false))
-            onNodeWithText("Light").performScrollTo().performClick()
-            waitForIdle()
+            onNodeWithTag(settingChoiceTag("theme")).assertTextContains("Dark")
+            pick("theme", "light")
             assertFalse(app.host.theme.isDark(systemIsDark = true))
-            onNodeWithText("Light").assertIsSelected()
+            onNodeWithTag(settingChoiceTag("theme")).assertTextContains("Light")
         }
         // A new start (same store) remembers the choice.
         assertEquals("light", ThemeModeSetting(store).selected)
@@ -104,9 +114,10 @@ class SettingsThemeLanguageTest {
             setContent { ProvideLanguage(app.language) { ZipExtractorApp(app) } }
             waitForIdle()
             assertEquals("en", app.language)
-            onNodeWithText("हिंदी").performScrollTo().performClick()
-            waitForIdle()
+            onNodeWithTag(settingChoiceTag("language")).performScrollTo().assertTextContains("(English)", substring = true)
+            pick("language", "Hindi")
             assertEquals("hi", app.language)
+            onNodeWithTag(settingChoiceTag("language")).assertTextContains("हिंदी")
             assertTrue(onAllNodesWithText("सेटिंग्स").fetchSemanticsNodes().isNotEmpty())
             assertTrue(onAllNodesWithText("Settings").fetchSemanticsNodes().isEmpty())
         }

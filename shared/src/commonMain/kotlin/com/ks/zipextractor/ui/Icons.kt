@@ -94,6 +94,10 @@ object ZipIcons {
         moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f)
     })
 
+    val Check = icon("check", stroked = {
+        moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f)
+    })
+
     val Sidebar = icon("sidebar", stroked = {
         moveTo(3.5f, 5f); lineTo(20.5f, 5f); lineTo(20.5f, 19f); lineTo(3.5f, 19f); close()
         moveTo(9.5f, 5f); lineTo(9.5f, 19f)

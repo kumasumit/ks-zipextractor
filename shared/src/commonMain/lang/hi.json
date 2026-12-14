@@ -107,6 +107,8 @@
   "create.action": "बनाएं",
   "settings.appearance": "दिखावट",
   "settings.extraction": "एक्सट्रैक्शन",
+  "settings.on": "चालू",
+  "settings.off": "बंद",
   "settings.smartExtract": "स्मार्ट एक्सट्रैक्ट",
   "settings.smartExtractHint": "आर्काइव में एक मुख्य फ़ोल्डर होने पर अतिरिक्त फ़ोल्डर बनाने से बचता है।",
   "settings.preserveMtime": "फ़ाइलों की मूल तारीख रखें",

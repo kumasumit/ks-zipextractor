@@ -122,6 +122,10 @@ object DevAutomation {
                     },
                 )
                 "settings" -> app.showSettings = arg(0).lowercase() == "open"
+                "choice" -> {
+                    check(app.showSettings) { "Settings is closed" }
+                    app.settingsOpenChoice = arg(0).lowercase().takeUnless { it == "none" }
+                }
                 "check-updates" -> {
                     val updates = app.updates ?: error("no updater")
                     app.showSettings = true
@@ -160,6 +164,7 @@ object DevAutomation {
             "tabLoading" to app.activeTab?.isLoading,
             "entryCount" to app.activeTab?.listing?.entries?.size,
             "settingsOpen" to app.showSettings,
+            "settingsChoice" to app.settingsOpenChoice,
             "createOpen" to (app.createDialog != null),
             "language" to app.language,
             "languageChoice" to app.languageChoice.saved,
