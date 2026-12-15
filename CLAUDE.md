@@ -1,3 +1,8 @@
+<!-- ks-suite:managed:start -->
+<!-- Auto-synced from KS-Suite. Read ../AGENTS.md (suite root) for universal rules and .claude/targets.json (this repo) for the target workers of ks-zipextractor. -->
+<!-- Wrap builds with ../scripts/quiet-build.sh (16 GB RAM build lock) and keep tests XML/ARIA-first. -->
+<!-- ks-suite:managed:end -->
+
 # ks-zipextractor
 
 Fast, local-first archive extractor and creator for macOS (Apple silicon) and Windows.

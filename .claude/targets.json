@@ -1,0 +1,5 @@
+{
+  "app": "ks-zipextractor",
+  "targets": ["macos","windows"],
+  "agents": ["macos-desktop-agent","windows-desktop-agent"]
+}
